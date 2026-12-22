@@ -284,6 +284,7 @@ try{document.querySelector('meta[name=theme-color]').content=getComputedStyle(R)
 /* утилиты */
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function fmt(s){return esc(s).replace(/⟦c⟧/g,"<code>").replace(/⟦\/c⟧/g,"</code>").replace(/⟦img:([\w\/.-]+)⟧/g,'<img src="$1" alt="Рисунок к вопросу">')}
+function lab(q,i){return q[3]||i+1}
 function note(q,st){if(!q[2])return'';var t=q[2].replace('Возможна ошибка в ответе','Возможна ошибка в ответе, сверься с конспектом');return'<span class="note"'+(st?' style="'+st+'"':'')+'><i aria-hidden="true">!</i>'+esc(t)+'</span>'}
 function plain(s){return String(s).replace(/⟦\/?c⟧/g,"").replace(/⟦img:[^⟧]*⟧/g,"[рисунок]")}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -556,7 +557,7 @@ function search(qs){
   sm.textContent=res.length?"Нашлось: "+qw(res.length)+(res.length>60?". Показаны первые 60, уточни запрос.":""):"Ничего не нашлось. Попробуй другое слово.";
   var re=new RegExp("("+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/е/g,"[её]")+")","gi");
   function hl(s){return fmt(s).replace(re,"<mark>$1</mark>")}
-  document.getElementById("hits").innerHTML=res.slice(0,60).map(function(r){return'<div class="hit"><span class="src">'+esc(r[0][1])+' · '+r[0][0]+' сем. · № '+(r[2]+1)+'</span><b>'+(/\$/.test(r[1][0])?fmt(r[1][0]):hl(r[1][0]))+'</b>'+(r[1][2]?note(r[1],'margin:0 0 6px'):'')+'<span class="r">✔ '+(/\$/.test(r[1][1][0])?fmt(r[1][1][0]):hl(r[1][1][0]))+'</span></div>'}).join("");
+  document.getElementById("hits").innerHTML=res.slice(0,60).map(function(r){return'<div class="hit"><span class="src">'+esc(r[0][1])+' · '+r[0][0]+' сем. · № '+lab(r[1],r[2])+'</span><b>'+(/\$/.test(r[1][0])?fmt(r[1][0]):hl(r[1][0]))+'</b>'+(r[1][2]?note(r[1],'margin:0 0 6px'):'')+'<span class="r">✔ '+(/\$/.test(r[1][1][0])?fmt(r[1][1][0]):hl(r[1][1][0]))+'</span></div>'}).join("");
   typeset(document.getElementById("hits"))}
  if(!need.length)return run();
  need.forEach(function(x){getQs(x[4],function(){done++;sm.textContent="Загружаю вопросы: "+done+" из "+need.length+"…";if(done==need.length)run()},true).then(function(){},function(){done++;if(done==need.length)run()})})}
@@ -589,24 +590,31 @@ function subject(f){
  var x=byFile(f);
  getQs(f,function(Q){
   var N=Q.length,o=load("opt:"+f,{});
-  var from=Math.min(Math.max(1,o.from||1),N),to=Math.min(Math.max(from,o.to||N),N);
+  /* номера вопросов как в исходном файле (у V семестра они свои, с пропусками и повторами) */
+  var LB=Q.map(function(q,i){return q[3]||i+1}),M=Math.max.apply(null,LB);
+  function pick(a,b){var r=[];for(var i=0;i<N;i++)if(LB[i]>=a&&LB[i]<=b)r.push(i);return r}
+  var seenL={},dupL=0;LB.forEach(function(l){if(seenL[l])dupL++;seenL[l]=1});
+  var numNote=M!=N||dupL?'Номера вопросов как в вашем файле, от 1 до '+M+'. '+(dupL?'В файле часть номеров повторяется (например, 51–100 встречаются дважды), поэтому на сайте '+qw(N)+'.':'Часть номеров в файле пропущена или совпадала с другими, поэтому на сайте '+qw(N)+'.'):'';
+  var MISS={"s5/Graphics":"В файле нет вопросов № 41, 184 и 333, их не будет и здесь. Ещё 8 вопросов слово в слово повторяли другие и убраны как дубли."};
+  if(MISS[f])numNote=numNote.replace(/Часть номеров[^.]*\./,'')+MISS[f]+' Всего на сайте '+qw(N)+'.';
+  var from=Math.min(Math.max(1,o.from||1),M),to=Math.min(Math.max(from,o.to||M),M);
   var cnt=Math.min(o.cnt||25,to-from+1),exam=!!o.exam,order=!!o.order,mode=o.mode||"test",mins=o.mins||0;
   var wrong=load("wrong:"+f,[]).filter(function(i){return i<N}),fav=load("fav:"+f,[]).filter(function(i){return i<N}),kn=known(f).size,last=load("last:"+f,null);
   var dueIds=due(f).filter(function(i){return i<N}),wait=later(f);
   function S(){save("opt:"+f,{from:from,to:to,cnt:cnt,exam:exam,order:order,mode:mode,mins:mins})}
   function autoMins(){return Math.max(5,Math.round(cnt*1.2/5)*5)}
   function render(){
-   var span=to-from+1;cnt=Math.min(Math.max(1,cnt),span);
+   var span=pick(from,to).length||1;cnt=Math.min(Math.max(1,cnt),span);
    var h=hdr('<button class="ghost" data-home>← Предметы</button>')+'<span class="hand" style="font-size:22px">'+x[0]+' семестр, '+x[3].join(" и ")+'</span><h2>'+esc(x[1])+'</h2>'+
     '<div class="subj-meta">'+(x[6]?'<span class="mute" style="font-style:italic">'+esc(x[6])+'</span>':'')+'<span>Преподаватель: <b>'+(x[2]?esc(x[2]):'не указан')+'</b></span></div>'+
     '<div class="chipsrow"><span class="stat">'+qw(N)+'</span><span class="stat"><em>выучено</em> '+kn+' ('+Math.round(kn/N*100)+'%)</span>'+(last?'<span class="stat"><em>последний тест</em> '+last.ok+' из '+last.n+'</span>':'')+'</div>';
    if(dueIds.length)h+='<button class="due" id="rep"><span><b>Повторить сегодня: '+qw(dueIds.length)+'</b><span class="mute">Вопросы, на которых ты ошибался. Ответишь верно, и они вернутся реже.</span></span><span class="btn alt">Повторить</span></button>';
    else if(wait)h+='<p class="mute" style="margin:14px 0 0;font-size:14px">На повторении '+qw(wait)+'. Они появятся здесь в свой день.</p>';
    h+='<div class="modes" role="group" aria-label="Режим">'+MODES.map(function(m){return'<button class="mode" data-mode="'+m[0]+'" aria-pressed="'+(mode==m[0])+'"><b>'+m[1]+'</b><span>'+m[2]+'</span></button>'}).join("")+'</div>';
-   h+='<div class="cols"><div class="box"><h3>Какие вопросы</h3><p class="mute" style="margin:0;font-size:14px">Например, только первые 100 или с 150 по '+N+'.</p>'+
-    '<div class="dual"><div class="tr"></div><div class="fl" id="fl"></div><input type="range" id="r1" min="1" max="'+N+'" value="'+from+'" aria-label="С вопроса"><input type="range" id="r2" min="1" max="'+N+'" value="'+to+'" aria-label="По вопрос"></div>'+
-    '<div class="line">с <input type="number" id="f" min="1" max="'+N+'" value="'+from+'" inputmode="numeric"> по <input type="number" id="t" min="1" max="'+N+'" value="'+to+'" inputmode="numeric"><span class="mute" id="span">'+qw(span)+'</span></div>'+
-    '<div class="chips"><button class="chip" data-r="1-'+N+'">Все</button>'+[[1,Math.ceil(N/2)],[Math.ceil(N/2)+1,N]].map(function(r){return'<button class="chip" data-r="'+r[0]+'-'+r[1]+'">'+r[0]+'–'+r[1]+'</button>'}).join("")+'</div></div>';
+   h+='<div class="cols"><div class="box"><h3>Какие вопросы</h3><p class="mute" style="margin:0;font-size:14px">Например, только первые 100 или с 150 по '+M+'.</p>'+(numNote?'<p class="mute" style="margin:6px 0 0;font-size:13px">'+numNote+'</p>':'')+
+    '<div class="dual"><div class="tr"></div><div class="fl" id="fl"></div><input type="range" id="r1" min="1" max="'+M+'" value="'+from+'" aria-label="С вопроса"><input type="range" id="r2" min="1" max="'+M+'" value=""'+to+'" aria-label="По вопрос"></div>'+
+    '<div class="line">с <input type="number" id="f" min="1" max="'+M+'" value="'+from+'" inputmode="numeric"> по <input type="number" id="t" min="1" max="'+M+'" value=""'+to+'" inputmode="numeric"><span class="mute" id="span">'+qw(span)+'</span></div>'+
+    '<div class="chips"><button class="chip" data-r="1-'+M+'">Все</button>'+[[1,Math.ceil(M/2)],[Math.ceil(M/2)+1,M]].map(function(r){return'<button class="chip" data-r="'+r[0]+'-'+r[1]+'">'+r[0]+'–'+r[1]+'</button>'}).join("")+'</div></div>';
    h+='<div class="box"><h3>'+(mode=="cards"?'Сколько карточек':'Сколько решать')+'</h3><div class="big"><b id="cb">'+cnt+'</b><span class="mute" id="cw"></span></div>'+
     '<input type="range" class="one" id="c" min="1" max="'+span+'" value="'+cnt+'" aria-label="Количество">'+
     '<div class="chips">'+[10,25,50,100].filter(function(v){return v<span}).map(function(v){return'<button class="chip" data-c="'+v+'">'+v+'</button>'}).join("")+'<button class="chip" data-c="'+span+'">Все '+span+'</button></div></div>';
@@ -618,8 +626,8 @@ function subject(f){
    h+='<div class="go stick"><button class="btn" id="go"></button></div><div class="go" style="margin-top:12px">'+(wrong.length?'<button class="btn soft" id="wr">Мои ошибки: '+wrong.length+'</button>':'')+(fav.length?'<button class="btn soft" id="fv">★ Избранное: '+fav.length+'</button>':'')+'<button class="link" id="dl">Скачать вопросы с ответами</button></div>';
    paint(h);bindHome();
    var r1=document.getElementById("r1"),r2=document.getElementById("r2"),fi=document.getElementById("f"),ti=document.getElementById("t"),c=document.getElementById("c");
-   function fill(){var a=(from-1)/(N-1||1)*100,b=(to-1)/(N-1||1)*100,fl=document.getElementById("fl");fl.style.left=a+"%";fl.style.width=(b-a)+"%";
-    var sp=to-from+1;cnt=Math.min(cnt,sp);c.max=sp;c.value=cnt;c.style.setProperty("--p",(sp>1?(cnt-1)/(sp-1)*100:100)+"%");
+   function fill(){var a=(from-1)/(M-1||1)*100,b=(to-1)/(M-1||1)*100,fl=document.getElementById("fl");fl.style.left=a+"%";fl.style.width=(b-a)+"%";
+    var sp=pick(from,to).length||1;cnt=Math.min(cnt,sp);c.max=sp;c.value=cnt;c.style.setProperty("--p",(sp>1?(cnt-1)/(sp-1)*100:100)+"%");
     document.getElementById("span").textContent=qw(sp);document.getElementById("cb").textContent=cnt;
     document.getElementById("cw").textContent=(mode=="cards"?word(cnt,"карточка","карточки","карточек"):word(cnt,"вопрос","вопроса","вопросов"))+" из "+sp;
     var tmh=document.getElementById("tmh");if(tmh)tmh.textContent=mins?"":autoMins()+" мин, по 1,2 минуты на вопрос";
@@ -630,8 +638,8 @@ function subject(f){
    r1.oninput=function(){from=Math.min(+r1.value,to);r1.value=from;fi.value=from;fill()};
    r2.oninput=function(){to=Math.max(+r2.value,from);r2.value=to;ti.value=to;fill()};
    r1.onchange=r2.onchange=function(){S();render()};
-   fi.onchange=function(){from=Math.min(Math.max(1,+fi.value||1),N);if(from>to)to=from;S();render()};
-   ti.onchange=function(){to=Math.min(Math.max(1,+ti.value||N),N);if(to<from)from=to;S();render()};
+   fi.onchange=function(){from=Math.min(Math.max(1,+fi.value||1),M);if(from>to)to=from;S();render()};
+   ti.onchange=function(){to=Math.min(Math.max(1,+ti.value||M),M);if(to<from)from=to;S();render()};
    c.oninput=function(){cnt=+c.value;fill()};c.onchange=S;
    app.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){var p=b.dataset.r.split("-");from=+p[0];to=+p[1];S();render()}});
    app.querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){cnt=+b.dataset.c;S();fill()}});
@@ -641,7 +649,7 @@ function subject(f){
    document.getElementById("ord").onchange=function(e){order=e.target.checked;S()};
    function start(ids){if(mode=="cards")cards(f,Q,ids);else if(mode=="timed")quiz(f,Q,ids,true,(mins||autoMins())*60);else quiz(f,Q,ids,exam)}
    document.getElementById("go").onclick=function(){
-    var ids=[];for(var i=from-1;i<to;i++)ids.push(i);
+    var ids=pick(from,to);
     start(order?ids.slice(0,cnt):shuffle(ids).slice(0,cnt))};
    if(dueIds.length)document.getElementById("rep").onclick=function(){mode=="cards"?cards(f,Q,shuffle(dueIds)):quiz(f,Q,shuffle(dueIds),false)};
    if(wrong.length)document.getElementById("wr").onclick=function(){start(shuffle(wrong))};
@@ -651,7 +659,7 @@ function subject(f){
 
 function download(x,Q,from,to){
  var t=x[1]+(x[6]?" ("+x[6]+")":"")+(x[2]?"\nПреподаватель: "+x[2]:"")+"\nВопросы "+from+"–"+to+". Правильный ответ отмечен ✔\n\n";
- for(var i=from-1;i<to;i++){var q=Q[i];t+=(i+1)+". "+plain(q[0])+(q[2]?"  ["+q[2]+"]":"")+"\n";q[1].forEach(function(a,k){t+=(k?"   ":" ✔ ")+plain(a)+"\n"});t+="\n"}
+ for(var i=0;i<Q.length;i++){var q=Q[i],L=lab(q,i);if(L<from||L>to)continue;t+=L+". "+plain(q[0])+(q[2]?"  ["+q[2]+"]":"")+"\n";q[1].forEach(function(a,k){t+=(k?"   ":" ✔ ")+plain(a)+"\n"});t+="\n"}
  var name=x[1].replace(/[^\wа-яё ()-]/gi,"").trim()+" "+from+"-"+to+".txt",blob=new Blob(["\ufeff"+t],{type:"text/plain;charset=utf-8"});
  if(window.claude&&window.claude.use){window.claude.use("downloads").then(function(d){if(d)return d.save({filename:name,data:blob});modal("Скачивание недоступно","Здесь браузер не даёт скачать файл. На опубликованном сайте кнопка работает.","Понятно","Закрыть",function(){})}).catch(function(){});return}
  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
@@ -675,7 +683,7 @@ function quiz(f,Q,ids,exam,limit){
   locked=false;
   var id=ids[i],q=Q[id],ord=answerOrder(q);
   var h='<div class="sheet"><div class="qtop"><button class="ghost" id="ex">✕ Завершить</button>'+(limit?'<span class="clock" id="clock" role="timer" aria-label="Осталось времени">'+mmss(limit-(Date.now()-t0)/1000)+'</span>':'<span class="kbd">1–5 ответ, S пропуск, Enter дальше</span>')+themes()+'</div>'+
-   '<div class="bar"><i style="width:'+(i/ids.length*100)+'%"></i></div><div class="card"><div class="meta"><span>'+(i+1)+' из '+ids.length+', № '+(id+1)+'</span>'+favBtn(id)+'</div><p class="q">'+fmt(q[0])+'</p>'+(q[2]?'<div>'+note(q)+'</div>':'')+'<div>';
+   '<div class="bar"><i style="width:'+(i/ids.length*100)+'%"></i></div><div class="card"><div class="meta"><span>'+(i+1)+' из '+ids.length+', № '+lab(q,id)+'</span>'+favBtn(id)+'</div><p class="q">'+fmt(q[0])+'</p>'+(q[2]?'<div>'+note(q)+'</div>':'')+'<div>';
   ord.forEach(function(k,n){h+='<button class="a" data-k="'+k+'"><em>'+LET[n]+'</em><span>'+fmt(q[1][k])+'</span></button>'});
   h+='</div><div class="qfoot"><button class="link" id="sk">Пропустить</button><span id="nx"></span></div></div><p class="mute" style="text-align:center;font-size:13px;margin-top:14px">'+esc(x[1])+'. Ошибка в вопросе? <a class="tg" href="'+TG+'" target="_blank" rel="noopener">Напиши @gadheev</a></p></div>';
   paint(h);window.scrollTo(0,0);bindStars();
@@ -713,7 +721,7 @@ function quiz(f,Q,ids,exam,limit){
   var h=hdr()+(timeUp?'<p class="hand" style="font-size:24px;margin:0 0 4px;color:var(--bad)">Время вышло!</p>':'')+'<div class="res"><div class="score">'+ok+'<span>/'+total+'</span></div>'+(stamp?'<div class="stamp" style="color:'+stamp[1]+'">'+stamp[0]+'</div>':'')+'</div>'+
    '<div class="stats"><span class="stat">'+p+'%</span><span class="stat"><em>ошибок</em> '+(bad.length-sk)+'</span>'+(sk?'<span class="stat"><em>пропущено</em> '+sk+'</span>':'')+(left?'<span class="stat"><em>'+(limit?'не успел':'не дошёл')+'</em> '+left+'</span>':'')+(limit?'<span class="stat"><em>время</em> '+mmss(Math.min(spent,limit))+' из '+mmss(limit)+'</span>':'')+'<span class="stat"><em>выучено по предмету</em> '+Math.round(kn.size/Q.length*100)+'%</span></div>'+
    '<p class="mute">'+(!res.length?'Ни одного ответа.':bad.length?'Над этим стоит поработать. Эти вопросы вернутся завтра в повторении.':'Без ошибок. Можно идти на экзамен.')+'</p>';
-  bad.forEach(function(r){var q=Q[r.id];h+='<div class="err'+(r.k<0?' skip':'')+'"><span><span class="mute" style="font-weight:600">№ '+(r.id+1)+'. </span>'+fmt(q[0])+(q[2]?'<br>'+note(q,'margin:8px 0 2px'):'')+'</span>'+favBtn(r.id)+'<small>Ты: '+(r.k<0?'пропустил':fmt(q[1][r.k]))+'</small><small class="r">Верно: '+fmt(q[1][0])+'</small></div>'});
+  bad.forEach(function(r){var q=Q[r.id];h+='<div class="err'+(r.k<0?' skip':'')+'"><span><span class="mute" style="font-weight:600">№ '+lab(q,r.id)+'. </span>'+fmt(q[0])+(q[2]?'<br>'+note(q,'margin:8px 0 2px'):'')+'</span>'+favBtn(r.id)+'<small>Ты: '+(r.k<0?'пропустил':fmt(q[1][r.k]))+'</small><small class="r">Верно: '+fmt(q[1][0])+'</small></div>'});
   h+='<div class="go"><button class="btn" id="re">Новый тест</button>'+(bad.length?'<button class="btn alt" id="rb">Прорешать ошибки: '+bad.length+'</button>':'')+'<button class="link" data-home>К предметам</button></div>';
   paint(h);window.scrollTo(0,0);bindHome();bindStars();
   document.getElementById("re").onclick=function(){subject(f)};
@@ -729,8 +737,8 @@ function cards(f,Q,ids){
   var h='<div class="sheet"><div class="qtop"><button class="ghost" id="ex">✕ Завершить</button><span class="kbd">Пробел перевернуть, ← не знал, → знал</span>'+themes()+'</div>'+
    '<div class="bar"><i style="width:'+(i/ids.length*100)+'%"></i></div>'+
    '<div class="deck'+(rest>2?' d3':rest>1?' d2':'')+'"><button class="fc" id="fc" aria-label="Перевернуть карточку"><span class="fc-in">'+
-   '<span class="face front"><span class="fc-top"><span>'+(i+1)+' из '+ids.length+'</span><span>№ '+(id+1)+'</span></span><span class="fc-q">'+fmt(q[0])+'</span>'+note(q,'margin:10px 0 0;align-self:flex-start')+'<span class="fc-hint hand">нажми, чтобы увидеть ответ</span></span>'+
-   '<span class="face back"><span class="fc-top"><span>Ответ</span><span>№ '+(id+1)+'</span></span><span class="fc-small">'+fmt(q[0])+'</span><span class="fc-a">'+fmt(q[1][0])+'</span>'+note(q,'margin:12px 0 0')+'</span>'+
+   '<span class="face front"><span class="fc-top"><span>'+(i+1)+' из '+ids.length+'</span><span>№ '+lab(q,id)+'</span></span><span class="fc-q">'+fmt(q[0])+'</span>'+note(q,'margin:10px 0 0;align-self:flex-start')+'<span class="fc-hint hand">нажми, чтобы увидеть ответ</span></span>'+
+   '<span class="face back"><span class="fc-top"><span>Ответ</span><span>№ '+lab(q,id)+'</span></span><span class="fc-small">'+fmt(q[0])+'</span><span class="fc-a">'+fmt(q[1][0])+'</span>'+note(q,'margin:12px 0 0')+'</span>'+
    '</span></button></div>'+
    '<div class="judge" id="jd" hidden><button class="btn no" id="nk">Не знал</button><button class="btn yes" id="yk">Знал</button></div>'+
    '<div class="judge" id="fl"><button class="btn soft" id="flip">Показать ответ</button></div>'+
@@ -757,7 +765,7 @@ function cards(f,Q,ids){
   var h=hdr()+'<p class="hand" style="font-size:24px;margin:0">карточки пройдены</p><div class="res"><div class="score">'+yes.length+'<span>/'+n+'</span></div></div>'+
    '<div class="stats"><span class="stat"><em>знал</em> '+yes.length+'</span><span class="stat"><em>не знал</em> '+no.length+'</span><span class="stat">'+p+'%</span></div>'+
    '<p class="mute">'+(!n?'Ни одной карточки.':no.length?'Незнакомые карточки вернутся завтра в повторении.':'Все знал. Отлично!')+'</p>';
-  if(no.length)h+='<div class="grid" style="margin-top:14px">'+no.map(function(id){var q=Q[id];return'<div class="hit"><span class="src">№ '+(id+1)+'</span><b>'+fmt(q[0])+'</b>'+(q[2]?note(q,'margin:0 0 6px'):'')+'<span class="r">✔ '+fmt(q[1][0])+'</span></div>'}).join("")+'</div>';
+  if(no.length)h+='<div class="grid" style="margin-top:14px">'+no.map(function(id){var q=Q[id];return'<div class="hit"><span class="src">№ '+lab(q,id)+'</span><b>'+fmt(q[0])+'</b>'+(q[2]?note(q,'margin:0 0 6px'):'')+'<span class="r">✔ '+fmt(q[1][0])+'</span></div>'}).join("")+'</div>';
   h+='<div class="go"><button class="btn" id="re">Ещё карточки</button>'+(no.length?'<button class="btn alt" id="rb">Прогнать незнакомые: '+no.length+'</button>':'')+'<button class="link" data-home>К предметам</button></div>';
   paint(h);window.scrollTo(0,0);bindHome();
   document.getElementById("re").onclick=function(){subject(f)};
