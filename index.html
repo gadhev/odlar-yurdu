@@ -528,7 +528,7 @@ function home(){
  var n=0;
  SUBJ.forEach(function(x){if(x[0]!=st.sem||(st.g!="Все"&&x[3].indexOf(st.g)<0))return;n++;
   var last=load("last:"+x[4],null),k=known(x[4]).size,p=Math.round(k/x[5]*100);
-  h+='<button class="tile" data-f="'+esc(x[4])+'"><span><b>'+esc(x[1])+'</b>'+(x[6]?'<span class="az">'+esc(x[6])+'</span>':'')+'<span class="tch">'+(x[2]?esc(x[2]):'<span class="mute">Преподаватель не указан</span>')+'</span></span>'+
+  h+='<button class="tile" data-f="'+esc(x[4])+'"><span><b>'+esc(x[1])+'</b>'+(x[6]?'<span class="az">'+esc(x[6])+'</span>':'')+'</span>'+
    '<span style="display:grid;gap:9px"><span class="prog" title="Выучено '+p+'%"><i style="width:'+p+'%"></i></span><span class="trow"><span class="tags">'+x[3].map(function(g){return'<i class="tag">'+esc(g)+'</i>'}).join("")+'</span><span>'+(k?'выучено '+p+'% · ':last?'<b style="color:var(--text)">'+last.p+'%</b> · ':'')+qw(x[5])+'</span></span></span></button>'});
  h+='</div>'+(n?'':'<p class="empty">Для этой группы в семестре пока нет предметов.</p>');
  h+='<div class="contact"><div><b>Решаешь на телефоне и ноутбуке?</b><span class="mute">Прогресс хранится в этом браузере. Перенеси его ссылкой на другое устройство.</span></div><button class="btn soft" id="tosync">Перенести прогресс</button></div>';
@@ -606,7 +606,7 @@ function subject(f){
   function render(){
    var span=pick(from,to).length||1;cnt=Math.min(Math.max(1,cnt),span);
    var h=hdr('<button class="ghost" data-home>← Предметы</button>')+'<span class="hand" style="font-size:22px">'+x[0]+' семестр, '+x[3].join(" и ")+'</span><h2>'+esc(x[1])+'</h2>'+
-    '<div class="subj-meta">'+(x[6]?'<span class="mute" style="font-style:italic">'+esc(x[6])+'</span>':'')+'<span>Преподаватель: <b>'+(x[2]?esc(x[2]):'не указан')+'</b></span></div>'+
+    '<div class="subj-meta">'+(x[6]?'<span class="mute" style="font-style:italic">'+esc(x[6])+'</span>':'')+'</div>'+
     '<div class="chipsrow"><span class="stat">'+qw(N)+'</span><span class="stat"><em>выучено</em> '+kn+' ('+Math.round(kn/N*100)+'%)</span>'+(last?'<span class="stat"><em>последний тест</em> '+last.ok+' из '+last.n+'</span>':'')+'</div>';
    if(dueIds.length)h+='<button class="due" id="rep"><span><b>Повторить сегодня: '+qw(dueIds.length)+'</b><span class="mute">Вопросы, на которых ты ошибался. Ответишь верно, и они вернутся реже.</span></span><span class="btn alt">Повторить</span></button>';
    else if(wait)h+='<p class="mute" style="margin:14px 0 0;font-size:14px">На повторении '+qw(wait)+'. Они появятся здесь в свой день.</p>';
@@ -658,7 +658,7 @@ function subject(f){
   render()})}
 
 function download(x,Q,from,to){
- var t=x[1]+(x[6]?" ("+x[6]+")":"")+(x[2]?"\nПреподаватель: "+x[2]:"")+"\nВопросы "+from+"–"+to+". Правильный ответ отмечен ✔\n\n";
+ var t=x[1]+(x[6]?" ("+x[6]+")":"")+"\nВопросы "+from+"–"+to+". Правильный ответ отмечен ✔\n\n";
  for(var i=0;i<Q.length;i++){var q=Q[i],L=lab(q,i);if(L<from||L>to)continue;t+=L+". "+plain(q[0])+(q[2]?"  ["+q[2]+"]":"")+"\n";q[1].forEach(function(a,k){t+=(k?"   ":" ✔ ")+plain(a)+"\n"});t+="\n"}
  var name=x[1].replace(/[^\wа-яё ()-]/gi,"").trim()+" "+from+"-"+to+".txt",blob=new Blob(["\ufeff"+t],{type:"text/plain;charset=utf-8"});
  if(window.claude&&window.claude.use){window.claude.use("downloads").then(function(d){if(d)return d.save({filename:name,data:blob});modal("Скачивание недоступно","Здесь браузер не даёт скачать файл. На опубликованном сайте кнопка работает.","Понятно","Закрыть",function(){})}).catch(function(){});return}
