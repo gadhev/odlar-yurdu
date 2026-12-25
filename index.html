@@ -90,6 +90,7 @@ mark{background:linear-gradient(104deg,transparent 2%,var(--hi) 4%,var(--hi) 96%
 .warnbox{margin-top:18px;background:color-mix(in srgb,var(--hi) 18%,var(--card));border:2px dashed var(--hi);border-radius:16px;padding:14px 16px;font-size:15px}
 .pix{position:fixed;z-index:20;pointer-events:none;left:0;top:0;will-change:transform,opacity}
 .bunny{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.news{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}.news summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;list-style:none}.news summary::-webkit-details-marker{display:none}.news summary b::after{content:" ▾";color:var(--acc)}.news[open] summary b::after{content:" ▴"}.news ul{margin:10px 0 2px;padding-left:20px;line-height:1.6}.news .mute{font-size:13px}
 .love{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));z-index:60;display:flex;flex-direction:column;align-items:center;gap:2px;width:min(320px,86vw);box-sizing:border-box;padding:14px 18px 12px;background:#fff8e6;color:#3a2a1a;border:3px solid #d23a3f;border-radius:6px;box-shadow:0 6px 0 rgba(0,0,0,.15);font-family:Caveat,cursive;text-align:center;cursor:pointer}.love .pix{position:static}.love b{font-size:25px;line-height:1.1}.love i{font-size:20px;color:#b9252c}
 .chmok{font-family:Caveat,cursive;font-weight:700;font-size:26px;color:#d23a3f;white-space:nowrap;text-shadow:0 2px 0 var(--card)}
 .bunny{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));filter:drop-shadow(1px 0 0 rgba(0,0,0,.35)) drop-shadow(-1px 0 0 rgba(0,0,0,.35)) drop-shadow(0 1px 0 rgba(0,0,0,.35)) drop-shadow(0 -1px 0 rgba(0,0,0,.35)) drop-shadow(0 4px 0 rgba(0,0,0,.12))}
@@ -301,7 +302,7 @@ function bindThemes(){app.querySelectorAll("[data-th]").forEach(function(b){b.on
  document.querySelector('meta[name=theme-color]').content=getComputedStyle(R).getPropertyValue("--bg").trim();
  app.querySelectorAll("[data-th]").forEach(function(x){x.setAttribute("aria-pressed",x==b)})}})}
 function hdr(left){return'<div class="top">'+(left||'<button class="logo" data-home><span class="dot">B</span>Bilik Yurdu</button>')+themes()+'</div>'}
-function bindHome(){app.querySelectorAll("[data-home]").forEach(function(b){b.onclick=function(){go("")}})}
+function bindHome(){app.querySelectorAll("[data-home]").forEach(function(b){b.onclick=function(){if(b.classList.contains("logo"))catTap(b);go("")}})}
 function go(h){if(location.hash==h||(!h&&!location.hash))route();else location.hash=h}
 function set(k,f){return new Set(load(k+":"+f,[]))}
 function known(f){return set("known",f)}
@@ -473,14 +474,41 @@ function erupt(cx,cy){
  requestAnimationFrame(frame)}
 
 /* записка за серию: каждые 10 верных ответов подряд — сердечки и пара слов от Гадхева */
-var LOVE=["Десять подряд без единой ошибки! Я тобой горжусь","Двадцать подряд! Умничка моя, так держать","Тридцать подряд! Экзамен уже боится тебя","Сорок подряд! Ты лучшая, честно-честно","Пятьдесят подряд! Это просто невероятно"];
-function loveNote(btn,n){
+var LOVE={5:"умница",10:"омагат ты шо творишь",20:"ты ващи умни кролек",30:"теперь понятно кто с детьми будет уроки делать",40:"горжусь тобой пупися"};
+var FIN=["чмоке чмоке лизь лизь","умничка кисуня!!!","ти умни киса"];
+function streakNote(btn,n){var t=LOVE[n]||(n>40&&n%10==0?LOVE[40]:0);if(t)loveNote(btn,t)}
+function loveNote(btn,text){
  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
- var r=btn.getBoundingClientRect();erupt(r.left+r.width/2,r.top+r.height/2);
+ if(btn){var r=btn.getBoundingClientRect();erupt(r.left+r.width/2,r.top+r.height/2)}
+ var old=document.querySelector(".love");if(old)old.remove();
  var d=document.createElement("div");d.className="love";
- d.innerHTML='<span class="pix">'+pixels(HEART,{X:"#d23a3f",H:"#ff9a9a"},4)+'</span><b>'+esc(LOVE[Math.min(n/10-1,LOVE.length-1)|0])+'</b><i>— Гадхев ❤</i>';
+ d.innerHTML='<span class="pix">'+pixels(HEART,{X:"#d23a3f",H:"#ff9a9a"},4)+'</span><b>'+esc(text)+'</b><i>— Гадхев ❤</i>';
  document.body.appendChild(d);d.onclick=function(){d.remove()};
  d.animate([{transform:"translate(-50%,-140%) rotate(-3deg)",opacity:0},{transform:"translate(-50%,0) rotate(-3deg)",opacity:1,offset:.08},{transform:"translate(-50%,0) rotate(2deg)",opacity:1,offset:.9},{transform:"translate(-50%,-140%) rotate(2deg)",opacity:0}],{duration:4200,easing:"ease-in-out"}).onfinish=function(){d.remove()}}
+function finishNote(){setTimeout(function(){loveNote(document.querySelector(".score"),FIN[(Math.random()*FIN.length)|0])},350)}
+
+/* котята: 5 быстрых нажатий на «Bilik Yurdu» в шапке */
+var CAT=[".B.........B..B.","B..........BPBB.","B.........BBBBBB","B.........BEBBEB",".B........BBNBBB","..B.......BBBBB.","..BBBBBBBBBBBB..",".BBBBBBBBBBBBB..",".BBBBBBBBBBBBB..",".BBDDDDDDDDDBB..",".BB.BB....BB.BB.",".DD.DD....DD.DD."];
+var catN=0,catT=0,catBusy=false;
+function catTap(el){var now=Date.now();catN=now-catT<1200?catN+1:1;catT=now;
+ if(catN>=5&&!catBusy&&!matchMedia("(prefers-reduced-motion: reduce)").matches){catN=0;catBusy=true;
+  var r=el.getBoundingClientRect();erupt(r.left+r.width/2,r.top+r.height/2);setTimeout(kittens,500);setTimeout(function(){catBusy=false},11000)}}
+function kittens(){
+ var C=[["#e8954a","#b8662a"],["#2d2d33","#1a1a1e"],["#f5f1ea","#cfc6b8"],["#9aa1a8","#6b7177"],["#ecd6b0","#bfa47a"],["#c46a2e","#8f4a1c"],["#5b5e66","#3d3f45"]];
+ var n=innerWidth<600?6:8,order=[];for(var i=0;i<n;i++)order.push(i%C.length);order=shuffle(order);
+ order.forEach(function(ci,i){setTimeout(function(){kitten(C[ci],ci==1||ci==6,Math.random()<.5)},i*560+Math.random()*300)})}
+function kitten(col,dark,ltr){
+ var ps=innerWidth<600?4:5,map={B:col[0],D:col[1],E:dark?"#c8f06a":"#1b1b1f",P:"#f2a2b4",N:"#f2a2b4"};
+ var w=16*ps,b=document.createElement("span");b.className="pix bunny";b.setAttribute("role","img");b.setAttribute("aria-label","Котёнок");b.innerHTML=pixels(CAT,map,ps);
+ document.body.appendChild(b);
+ var speed=.7+Math.random()*.8,W=innerWidth,from=ltr?-w-10:W+10,to=ltr?W+10:-w-10,dir=ltr?1:-1;
+ var steps=Math.max(8,Math.round(W/(ps*(9+speed*5)))),up=ps*(1.5+Math.random()*1.5),sd=(innerWidth<600?300:330)/speed,kf=[];
+ function tr(x,y,sy){return"translate("+x.toFixed(1)+"px,"+y.toFixed(1)+"px) scale("+dir+","+sy+")"}
+ for(var i=0;i<steps;i++){kf.push({transform:tr(from+(to-from)*i/steps,0,.97),offset:i/steps});kf.push({transform:tr(from+(to-from)*(i+.5)/steps,-up,1.02),offset:(i+.5)/steps})}
+ kf.push({transform:tr(to,0,.97),offset:1});
+ var an=b.animate(kf,{duration:steps*sd,easing:"linear"}),waiting=false;an.onfinish=function(){b.remove()};
+ b.addEventListener("click",function(e){e.stopPropagation();if(waiting||an.playState!="running")return;waiting=true;
+  an.pause();kiss(b,dir,"мяу!");setTimeout(function(){an.play();waiting=false},1700)})}
 function bunnies(){
  var C=[["#f6f2ea","#cdc5b6"],["#c98b4f","#93602f"],["#9aa1a8","#6b7177"],["#3b3b42","#222226"],["#ecd6b0","#bfa47a"],["#8a6248","#5f412e"],["#e9e2d8","#b9aa96"]];
  var n=innerWidth<600?6:8,order=[];for(var i=0;i<n;i++)order.push(i%C.length);order=shuffle(order);
@@ -502,9 +530,9 @@ function bunny(col,dark,ltr){
  b.addEventListener("click",function(e){e.stopPropagation();if(waiting||an.playState!="running")return;waiting=true;
   var t=an.currentTime,next=(Math.floor(t/hd)+1)*hd;
   setTimeout(function(){an.pause();an.currentTime=Math.min(next,hops*hd-1);kiss(b,dir);setTimeout(function(){an.play();waiting=false},1700)},Math.max(0,next-t))})}
-function kiss(b,dir){
+function kiss(b,dir,word){
  var r=b.getBoundingClientRect(),mx=r.left+r.width*(dir>0?.92:.08),my=r.top+r.height*.5;
- var t=document.createElement("span");t.className="pix chmok";t.textContent="чмок!";t.style.left=(r.left+r.width/2)+"px";t.style.top=(r.top-6)+"px";document.body.appendChild(t);
+ var t=document.createElement("span");t.className="pix chmok";t.textContent=word||"чмок!";t.style.left=(r.left+r.width/2)+"px";t.style.top=(r.top-6)+"px";document.body.appendChild(t);
  t.animate([{transform:"translate(-50%,-100%) scale(.4)",opacity:0},{transform:"translate(-50%,-130%) scale(1.1)",opacity:1,offset:.2},{transform:"translate(-50%,-140%) scale(1)",opacity:1,offset:.75},{transform:"translate(-50%,-170%) scale(1)",opacity:0}],{duration:1600,easing:"ease-out"}).onfinish=function(){t.remove()};
  var h=document.createElement("span");h.className="pix";h.innerHTML=pixels(HEART,{X:"#d23a3f",H:"#ff9a9a"},4);document.body.appendChild(h);
  var tx=innerWidth/2,ty=innerHeight*.45;
@@ -516,6 +544,8 @@ function kiss(b,dir){
   {transform:"translate("+tx+"px,"+ty+"px) translate(-50%,-50%) scale(12)",opacity:0}],{duration:1500,easing:"cubic-bezier(.4,0,.6,1)"}).onfinish=function(){h.remove()}}
 
 /* ---------- главная ---------- */
+var NEWS=["Номера вопросов теперь как в ваших файлах","Новый предмет: Системное программирование (KM, V семестр)","Убрали имена преподавателей","Поле «по» снова показывает последний номер","Появилась пара секретиков 🤫"];
+function news(){return'<details class="news"><summary><b>Что нового</b><span class="mute">обновление 26 декабря</span></summary><ul>'+NEWS.map(function(t){return'<li>'+esc(t)+'</li>'}).join("")+'</ul></details>'}
 function todo(){
  var list=SUBJ.map(function(x){return[x,due(x[4]).length]}).filter(function(z){return z[1]});
  if(!list.length)return'';
@@ -529,7 +559,7 @@ function home(){
   '<p class="lead">Платформа для самопроверки и подготовки студентов Odlar Yurdu University. Выбирай предмет, нужные вопросы и сколько решать, а в конце разберём ошибки.</p>'+
   '<div class="nums"><div><b>'+num(total)+'</b><span>'+word(total,"вопрос","вопроса","вопросов")+'</span></div><div><b>'+SUBJ.length+'</b><span>'+word(SUBJ.length,"предмет","предмета","предметов")+'</span></div><div><b>'+sems.length+'</b><span>'+word(sems.length,"семестр","семестра","семестров")+'</span></div></div></div>'+
   '<div class="emb" aria-hidden="true"><div class="ring"></div><div class="disc"></div><div class="seal"></div><span class="hand wish">удачи на экзамене!</span></div></section>'+
-  '<form class="search" id="sf" role="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sq" type="search" placeholder="Найти вопрос по всем предметам" aria-label="Поиск по вопросам" autocomplete="off"></form>'+tgWarn()+todo()+
+  '<form class="search" id="sf" role="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sq" type="search" placeholder="Найти вопрос по всем предметам" aria-label="Поиск по вопросам" autocomplete="off"></form>'+tgWarn()+todo()+news()+
   '<div class="row" role="group" aria-label="Семестр">';
  sems.forEach(function(s){h+='<button class="pill" data-sem="'+s+'" aria-pressed="'+(st.sem==s)+'">'+s+' семестр</button>'});
  h+='</div><div class="row sm" role="group" aria-label="Группа"><span class="lbl">Группа</span>';
@@ -705,7 +735,7 @@ function quiz(f,Q,ids,exam,limit){
   if(locked)return;locked=true;
   if(exam){b.classList.add("pick");return setTimeout(function(){next(k)},200)}
   bs.forEach(function(c){c.disabled=true;if(+c.dataset.k==0)c.classList.add("ok")});
-  if(k==0){streak++;if(streak%10==0)loveNote(b,streak);return setTimeout(function(){next(k)},R.dataset.theme=="comfort"?900:650)}
+  if(k==0){streak++;streakNote(b,streak);return setTimeout(function(){next(k)},R.dataset.theme=="comfort"?900:650)}
   streak=0;b.classList.add("no");
   document.getElementById("sk").style.visibility="hidden";
   document.getElementById("nx").innerHTML='<button class="btn" id="nb">Дальше</button>';
@@ -731,16 +761,17 @@ function quiz(f,Q,ids,exam,limit){
   var h=hdr()+(timeUp?'<p class="hand" style="font-size:24px;margin:0 0 4px;color:var(--bad)">Время вышло!</p>':'')+'<div class="res"><div class="score">'+ok+'<span>/'+total+'</span></div>'+(stamp?'<div class="stamp" style="color:'+stamp[1]+'">'+stamp[0]+'</div>':'')+'</div>'+
    '<div class="stats"><span class="stat">'+p+'%</span><span class="stat"><em>ошибок</em> '+(bad.length-sk)+'</span>'+(sk?'<span class="stat"><em>пропущено</em> '+sk+'</span>':'')+(left?'<span class="stat"><em>'+(limit?'не успел':'не дошёл')+'</em> '+left+'</span>':'')+(limit?'<span class="stat"><em>время</em> '+mmss(Math.min(spent,limit))+' из '+mmss(limit)+'</span>':'')+'<span class="stat"><em>выучено по предмету</em> '+Math.round(kn.size/Q.length*100)+'%</span></div>'+
    '<p class="mute">'+(!res.length?'Ни одного ответа.':bad.length?'Над этим стоит поработать. Эти вопросы вернутся завтра в повторении.':'Без ошибок. Можно идти на экзамен.')+'</p>';
+  var fin=res.length&&(timeUp||res.length==ids.length);
   bad.forEach(function(r){var q=Q[r.id];h+='<div class="err'+(r.k<0?' skip':'')+'"><span><span class="mute" style="font-weight:600">№ '+lab(q,r.id)+'. </span>'+fmt(q[0])+(q[2]?'<br>'+note(q,'margin:8px 0 2px'):'')+'</span>'+favBtn(r.id)+'<small>Ты: '+(r.k<0?'пропустил':fmt(q[1][r.k]))+'</small><small class="r">Верно: '+fmt(q[1][0])+'</small></div>'});
   h+='<div class="go"><button class="btn" id="re">Новый тест</button>'+(bad.length?'<button class="btn alt" id="rb">Прорешать ошибки: '+bad.length+'</button>':'')+'<button class="link" data-home>К предметам</button></div>';
-  paint(h);window.scrollTo(0,0);bindHome();bindStars();
+  paint(h);window.scrollTo(0,0);bindHome();bindStars();if(fin)finishNote();
   document.getElementById("re").onclick=function(){subject(f)};
   if(bad.length)document.getElementById("rb").onclick=function(){quiz(f,Q,shuffle(bad.map(function(r){return r.id})),false)}}
  show()}
 
 /* ---------- карточки ---------- */
 function cards(f,Q,ids){
- var i=0,flipped=false,yes=[],no=[],x=byFile(f);
+ var i=0,flipped=false,yes=[],no=[],x=byFile(f),streak=0;
  function show(){
   flipped=false;
   var id=ids[i],q=Q[id],rest=ids.length-i;
@@ -759,7 +790,7 @@ function cards(f,Q,ids){
   document.getElementById("ex").onclick=function(){if(!yes.length&&!no.length)return done();modal("Закончить карточки?","Покажем итог по тем, что уже прошёл.","Закончить","Продолжить",done)}}
  function flip(){flipped=!flipped;document.getElementById("fc").classList.toggle("on",flipped);
   if(flipped){document.getElementById("jd").hidden=false;document.getElementById("fl").hidden=true;typeset(document.getElementById("fc"))}}
- function mark(k){if(!flipped)return;var id=ids[i];(k?yes:no).push(id);record(f,id,k);
+ function mark(k){if(!flipped)return;var id=ids[i];(k?yes:no).push(id);record(f,id,k);if(k){streak++;streakNote(document.getElementById("yk"),streak)}else streak=0;
   var fc=document.getElementById("fc");fc.classList.add(k?"gone-r":"gone-l");
   setTimeout(function(){i++;i<ids.length?show():done()},R.dataset.theme=="comfort"?380:260)}
  function key(e){
@@ -777,7 +808,7 @@ function cards(f,Q,ids){
    '<p class="mute">'+(!n?'Ни одной карточки.':no.length?'Незнакомые карточки вернутся завтра в повторении.':'Все знал. Отлично!')+'</p>';
   if(no.length)h+='<div class="grid" style="margin-top:14px">'+no.map(function(id){var q=Q[id];return'<div class="hit"><span class="src">№ '+lab(q,id)+'</span><b>'+fmt(q[0])+'</b>'+(q[2]?note(q,'margin:0 0 6px'):'')+'<span class="r">✔ '+fmt(q[1][0])+'</span></div>'}).join("")+'</div>';
   h+='<div class="go"><button class="btn" id="re">Ещё карточки</button>'+(no.length?'<button class="btn alt" id="rb">Прогнать незнакомые: '+no.length+'</button>':'')+'<button class="link" data-home>К предметам</button></div>';
-  paint(h);window.scrollTo(0,0);bindHome();
+  paint(h);window.scrollTo(0,0);bindHome();if(i>=ids.length&&n)finishNote();
   document.getElementById("re").onclick=function(){subject(f)};
   if(no.length)document.getElementById("rb").onclick=function(){cards(f,Q,shuffle(no))}}
  show()}
