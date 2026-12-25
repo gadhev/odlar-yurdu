@@ -482,7 +482,7 @@ function loveNote(btn,text){
  if(btn){var r=btn.getBoundingClientRect();erupt(r.left+r.width/2,r.top+r.height/2)}
  var old=document.querySelector(".love");if(old)old.remove();
  var d=document.createElement("div");d.className="love";
- d.innerHTML='<span class="pix">'+pixels(HEART,{X:"#d23a3f",H:"#ff9a9a"},4)+'</span><b>'+esc(text)+'</b><i>— Гадхев ❤</i>';
+ d.innerHTML='<span class="pix">'+pixels(HEART,{X:"#d23a3f",H:"#ff9a9a"},4)+'</span><b>'+esc(text)+'</b>';
  document.body.appendChild(d);d.onclick=function(){d.remove()};
  d.animate([{transform:"translate(-50%,-140%) rotate(-3deg)",opacity:0},{transform:"translate(-50%,0) rotate(-3deg)",opacity:1,offset:.08},{transform:"translate(-50%,0) rotate(2deg)",opacity:1,offset:.9},{transform:"translate(-50%,-140%) rotate(2deg)",opacity:0}],{duration:4200,easing:"ease-in-out"}).onfinish=function(){d.remove()}}
 function finishNote(){setTimeout(function(){loveNote(document.querySelector(".score"),FIN[(Math.random()*FIN.length)|0])},350)}
