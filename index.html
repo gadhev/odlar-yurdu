@@ -90,6 +90,7 @@ mark{background:linear-gradient(104deg,transparent 2%,var(--hi) 4%,var(--hi) 96%
 .warnbox{margin-top:18px;background:color-mix(in srgb,var(--hi) 18%,var(--card));border:2px dashed var(--hi);border-radius:16px;padding:14px 16px;font-size:15px}
 .pix{position:fixed;z-index:20;pointer-events:none;left:0;top:0;will-change:transform,opacity}
 .bunny{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.love{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));z-index:60;display:flex;flex-direction:column;align-items:center;gap:2px;width:min(320px,86vw);box-sizing:border-box;padding:14px 18px 12px;background:#fff8e6;color:#3a2a1a;border:3px solid #d23a3f;border-radius:6px;box-shadow:0 6px 0 rgba(0,0,0,.15);font-family:Caveat,cursive;text-align:center;cursor:pointer}.love .pix{position:static}.love b{font-size:25px;line-height:1.1}.love i{font-size:20px;color:#b9252c}
 .chmok{font-family:Caveat,cursive;font-weight:700;font-size:26px;color:#d23a3f;white-space:nowrap;text-shadow:0 2px 0 var(--card)}
 .bunny{top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));filter:drop-shadow(1px 0 0 rgba(0,0,0,.35)) drop-shadow(-1px 0 0 rgba(0,0,0,.35)) drop-shadow(0 1px 0 rgba(0,0,0,.35)) drop-shadow(0 -1px 0 rgba(0,0,0,.35)) drop-shadow(0 4px 0 rgba(0,0,0,.12))}
 .emb{touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:default}
@@ -471,6 +472,15 @@ function erupt(cx,cy){
   if(P.length||el<2.8)requestAnimationFrame(frame)}
  requestAnimationFrame(frame)}
 
+/* записка за серию: каждые 10 верных ответов подряд — сердечки и пара слов от Гадхева */
+var LOVE=["Десять подряд без единой ошибки! Я тобой горжусь","Двадцать подряд! Умничка моя, так держать","Тридцать подряд! Экзамен уже боится тебя","Сорок подряд! Ты лучшая, честно-честно","Пятьдесят подряд! Это просто невероятно"];
+function loveNote(btn,n){
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ var r=btn.getBoundingClientRect();erupt(r.left+r.width/2,r.top+r.height/2);
+ var d=document.createElement("div");d.className="love";
+ d.innerHTML='<span class="pix">'+pixels(HEART,{X:"#d23a3f",H:"#ff9a9a"},4)+'</span><b>'+esc(LOVE[Math.min(n/10-1,LOVE.length-1)|0])+'</b><i>— Гадхев ❤</i>';
+ document.body.appendChild(d);d.onclick=function(){d.remove()};
+ d.animate([{transform:"translate(-50%,-140%) rotate(-3deg)",opacity:0},{transform:"translate(-50%,0) rotate(-3deg)",opacity:1,offset:.08},{transform:"translate(-50%,0) rotate(2deg)",opacity:1,offset:.9},{transform:"translate(-50%,-140%) rotate(2deg)",opacity:0}],{duration:4200,easing:"ease-in-out"}).onfinish=function(){d.remove()}}
 function bunnies(){
  var C=[["#f6f2ea","#cdc5b6"],["#c98b4f","#93602f"],["#9aa1a8","#6b7177"],["#3b3b42","#222226"],["#ecd6b0","#bfa47a"],["#8a6248","#5f412e"],["#e9e2d8","#b9aa96"]];
  var n=innerWidth<600?6:8,order=[];for(var i=0;i<n;i++)order.push(i%C.length);order=shuffle(order);
@@ -674,7 +684,7 @@ function mmss(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+":"+("0"+s%6
 
 /* ---------- тест (обычный и на время) ---------- */
 function quiz(f,Q,ids,exam,limit){
- var i=0,res=[],locked=false,bs=[],x=byFile(f),fav=new Set(load("fav:"+f,[])),t0=Date.now(),timer=null;
+ var streak=0,i=0,res=[],locked=false,bs=[],x=byFile(f),fav=new Set(load("fav:"+f,[])),t0=Date.now(),timer=null;
  function favBtn(id){return'<button class="star" data-star="'+id+'" aria-pressed="'+fav.has(id)+'">'+(fav.has(id)?'★ В избранном':'☆ В избранное')+'</button>'}
  function bindStars(){app.querySelectorAll("[data-star]").forEach(function(b){b.onclick=function(){var id=+b.dataset.star;fav.has(id)?fav.delete(id):fav.add(id);save("fav:"+f,Array.from(fav));
   app.querySelectorAll('[data-star="'+id+'"]').forEach(function(s){s.setAttribute("aria-pressed",fav.has(id));s.textContent=fav.has(id)?'★ В избранном':'☆ В избранное'})}})}
@@ -695,8 +705,8 @@ function quiz(f,Q,ids,exam,limit){
   if(locked)return;locked=true;
   if(exam){b.classList.add("pick");return setTimeout(function(){next(k)},200)}
   bs.forEach(function(c){c.disabled=true;if(+c.dataset.k==0)c.classList.add("ok")});
-  if(k==0)return setTimeout(function(){next(k)},R.dataset.theme=="comfort"?900:650);
-  b.classList.add("no");
+  if(k==0){streak++;if(streak%10==0)loveNote(b,streak);return setTimeout(function(){next(k)},R.dataset.theme=="comfort"?900:650)}
+  streak=0;b.classList.add("no");
   document.getElementById("sk").style.visibility="hidden";
   document.getElementById("nx").innerHTML='<button class="btn" id="nb">Дальше</button>';
   var g=document.getElementById("nb");g.focus({preventScroll:true});g.onclick=function(){next(k)}}
